@@ -198,23 +198,49 @@
     }
     button.disabled = true;
     button.textContent = "Scanning...";
-    Promise.all([
-      rpc("getAccountInfo", [mint, { encoding: "jsonParsed" }]),
-      dexPairs(mint)
-    ]).then(function (parts) {
-      var account = parts[0] && parts[0].value;
-      if (!account) {
+    var mintData = rpc("getAccountInfo", [mint, { encoding: "jsonParsed" }])
+      .then(function (result) {
+        var account = result && result.value;
+        if (!account) return { missing: true };
+        var parsed = account.data && account.data.parsed;
+        if (!parsed || parsed.type !== "mint") return { notMint: true };
+        return largestHolders(mint, parsed.info.supply).then(function (holders) {
+          return { info: parsed.info, holders: holders };
+        });
+      })
+      .catch(function () {
+        // Some networks block every public RPC. RugCheck reads the same
+        // mint account, so the report can still be built from its data.
+        return fetch("https://api.rugcheck.xyz/v1/tokens/" + mint + "/report")
+          .then(function (res) {
+            if (!res.ok) throw new Error("RugCheck returned " + res.status);
+            return res.json();
+          })
+          .then(function (json) {
+            if (!json.token) return { missing: true };
+            return {
+              info: {
+                mintAuthority: json.mintAuthority || null,
+                freezeAuthority: json.freezeAuthority || null,
+                supply: String(json.token.supply),
+                decimals: json.token.decimals
+              },
+              holders: (json.topHolders || []).map(function (h) {
+                return { address: h.address, pct: h.pct };
+              })
+            };
+          });
+      });
+    Promise.all([mintData, dexPairs(mint)]).then(function (parts) {
+      if (parts[0].missing) {
         showError("No account exists at that address on Solana mainnet. It may be a wallet address, a transaction signature, or a mint from another network.");
         return;
       }
-      var parsed = account.data && account.data.parsed;
-      if (!parsed || parsed.type !== "mint") {
+      if (parts[0].notMint) {
         showError("That address exists, but it is not a token mint. Paste the mint address from the token page, not a wallet or pool address.");
         return;
       }
-      return largestHolders(mint, parsed.info.supply).then(function (holders) {
-        render(mint, parsed.info, holders, parts[1]);
-      });
+      render(mint, parts[0].info, parts[0].holders, parts[1]);
     }).catch(function (err) {
       showError("The scan could not reach Solana mainnet just now (" + err.message + "). Public RPC can rate limit. Wait a few seconds and scan again.");
     }).finally(function () {
