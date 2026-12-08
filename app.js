@@ -1,5 +1,5 @@
 (function () {
-  var RPC = "https://api.mainnet-beta.solana.com";
+  var RPCS = ["https://solana-rpc.publicnode.com", "https://api.mainnet-beta.solana.com"];
   var form = document.getElementById("scan-form");
   var input = document.getElementById("mint");
   var button = document.getElementById("scan-btn");
@@ -13,17 +13,23 @@
   };
 
   function rpc(method, params) {
-    return fetch(RPC, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: method, params: params })
-    }).then(function (res) {
-      if (!res.ok) throw new Error("RPC returned " + res.status);
-      return res.json();
-    }).then(function (json) {
-      if (json.error) throw new Error(json.error.message || "RPC error");
-      return json.result;
-    });
+    var attempt = function (i) {
+      return fetch(RPCS[i], {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: method, params: params })
+      }).then(function (res) {
+        if (!res.ok) throw new Error("RPC returned " + res.status);
+        return res.json();
+      }).then(function (json) {
+        if (json.error) throw new Error(json.error.message || "RPC error");
+        return json.result;
+      }).catch(function (err) {
+        if (i + 1 < RPCS.length) return attempt(i + 1);
+        throw err;
+      });
+    };
+    return attempt(0);
   }
 
   // Largest accounts first, RugCheck holder data as a fallback when the
