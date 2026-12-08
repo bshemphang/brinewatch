@@ -1,5 +1,5 @@
 (function () {
-  var RPCS = ["https://solana-rpc.publicnode.com", "https://api.mainnet-beta.solana.com"];
+  var RPCS = ["https://solana-rpc.publicnode.com", "https://solana.api.onfinality.io/public", "https://api.mainnet-beta.solana.com"];
   var form = document.getElementById("scan-form");
   var input = document.getElementById("mint");
   var button = document.getElementById("scan-btn");
