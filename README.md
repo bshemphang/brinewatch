@@ -13,7 +13,7 @@ Preset examples for USDC, BONK and wrapped SOL scan in one click. Invalid addres
 
 ## How it works
 
-Static site, plain HTML, CSS and JavaScript, no build step and no wallet connection. Reads come from the public Solana RPC at api.mainnet-beta.solana.com (getAccountInfo and getTokenLargestAccounts) and the DexScreener public API. Scoring lives in score.js and is covered by test/score.test.mjs.
+Static site, plain HTML, CSS and JavaScript, no build step and no wallet connection. Reads come from public Solana RPC endpoints (getAccountInfo and getTokenLargestAccounts) and the DexScreener public API. Scoring lives in score.js and is covered by test/score.test.mjs.
 
 Run locally with any static server, for example:
 
